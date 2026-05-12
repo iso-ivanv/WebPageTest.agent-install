@@ -42,6 +42,10 @@ set -eu
 : ${LINUX_DISTRO:=`(lsb_release -is)`}
 : ${WPT_DEVICE_NAME:='Device'}
 : ${WPT_INTERACTIVE:='n'}
+PIP_BREAK_SYSTEM_PACKAGES=''
+if python3 -m pip install --help 2>/dev/null | grep -q -- '--break-system-packages'; then
+    PIP_BREAK_SYSTEM_PACKAGES='--break-system-packages'
+fi
 if [ "${WPT_INTERACTIVE,,}" == 'y' ]; then
     : ${WPT_BRANCH:='master'}
 else
@@ -150,7 +154,7 @@ until sudo apt -y install python3 python3-pip python3-ujson \
 do
     sleep 1
 done
-sudo pip3 install --upgrade pip
+sudo python3 -m pip install $PIP_BREAK_SYSTEM_PACKAGES --upgrade pip
 
 sudo dbus-uuidgen --ensure
 sudo fc-cache -f -v
@@ -242,7 +246,7 @@ fi
 # iOS support
 #**************************************************************************************************
 if [ "${AGENT_MODE,,}" == 'ios' ]; then
-  until sudo pip install usbmuxwrapper
+    until sudo python3 -m pip install $PIP_BREAK_SYSTEM_PACKAGES usbmuxwrapper
   do
       sleep 1
   done
@@ -302,7 +306,7 @@ fi
 #**************************************************************************************************
 # Python Modules
 #**************************************************************************************************
-until sudo pip3 install dnspython monotonic pillow psutil requests tornado wsaccel brotli fonttools selenium future usbmuxwrapper pytz tzlocal
+until sudo python3 -m pip install $PIP_BREAK_SYSTEM_PACKAGES dnspython monotonic pillow psutil requests tornado wsaccel brotli fonttools selenium future usbmuxwrapper pytz tzlocal
 do
     sleep 1
 done
@@ -320,8 +324,8 @@ if [ "${AGENT_MODE,,}" == 'desktop' ]; then
         fi
     else
         if [ "${WPT_CHROME,,}" == 'y' ]; then
-            wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | sudo apt-key add -
-            sudo sh -c 'echo "deb http://dl.google.com/linux/chrome/deb/ stable main" >> /etc/apt/sources.list.d/google.list'
+            wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | sudo gpg --dearmor -o /etc/apt/keyrings/google-chrome.gpg
+            sudo sh -c 'echo "deb [signed-by=/etc/apt/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" >> /etc/apt/sources.list.d/google.list'
             until sudo apt -y update
             do
                 sleep 1
@@ -354,8 +358,8 @@ if [ "${AGENT_MODE,,}" == 'desktop' ]; then
         fi
 
         if [ "${WPT_BRAVE,,}" == 'y' ]; then
-            curl -s https://www.webpagetest.org/keys/brave/release.asc | sudo apt-key --keyring /etc/apt/trusted.gpg.d/brave-browser-release.gpg add -
-            echo "deb [arch=amd64] https://brave-browser-apt-release.s3.brave.com/ stable main" | sudo tee /etc/apt/sources.list.d/brave-browser-release.list
+            curl -s https://www.webpagetest.org/keys/brave/release.asc | sudo gpg --dearmor -o /etc/apt/keyrings/brave-browser-release.gpg
+            echo "deb [signed-by=/etc/apt/keyrings/brave-browser-release.gpg arch=amd64] https://brave-browser-apt-release.s3.brave.com/ stable main" | sudo tee /etc/apt/sources.list.d/brave-browser-release.list
             until sudo apt -y update
             do
                 sleep 1
@@ -367,8 +371,8 @@ if [ "${AGENT_MODE,,}" == 'desktop' ]; then
         fi
 
         if [ "${WPT_EDGE,,}" == 'y' ]; then
-            curl -s https://packages.microsoft.com/keys/microsoft.asc | sudo apt-key --keyring /etc/apt/trusted.gpg.d/microsoft.gpg add -
-            echo "deb [arch=amd64] https://packages.microsoft.com/repos/edge stable main" | sudo tee /etc/apt/sources.list.d/microsoft-edge-dev.list
+            curl -s https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor -o /etc/apt/keyrings/microsoft-edge.gpg
+            echo "deb [signed-by=/etc/apt/keyrings/microsoft-edge.gpg arch=amd64] https://packages.microsoft.com/repos/edge stable main" | sudo tee /etc/apt/sources.list.d/microsoft-edge-dev.list
             until sudo apt -y update
             do
                 sleep 1
@@ -391,10 +395,10 @@ if [ "${AGENT_MODE,,}" == 'desktop' ]; then
         fi
 
         if [ "${WPT_OPERA,,}" == 'y' ]; then
-            wget -qO- https://www.webpagetest.org/keys/opera/archive.key | sudo apt-key add -
-            sudo add-apt-repository -y 'deb https://deb.opera.com/opera-stable/ stable non-free'
-            sudo add-apt-repository -y 'deb https://deb.opera.com/opera-beta/ stable non-free'
-            sudo add-apt-repository -y 'deb https://deb.opera.com/opera-developer/ stable non-free'
+            wget -qO- https://www.webpagetest.org/keys/opera/archive.key | sudo gpg --dearmor -o /etc/apt/keyrings/opera.gpg
+            sudo add-apt-repository -y 'deb [signed-by=/etc/apt/keyrings/opera.gpg] https://deb.opera.com/opera-stable/ stable non-free'
+            sudo add-apt-repository -y 'deb [signed-by=/etc/apt/keyrings/opera.gpg] https://deb.opera.com/opera-beta/ stable non-free'
+            sudo add-apt-repository -y 'deb [signed-by=/etc/apt/keyrings/opera.gpg] https://deb.opera.com/opera-developer/ stable non-free'
             until sudo apt -y update
             do
                 sleep 1
@@ -406,8 +410,8 @@ if [ "${AGENT_MODE,,}" == 'desktop' ]; then
         fi
 
         if [ "${WPT_VIVALDI,,}" == 'y' ]; then
-            wget -qO- https://www.webpagetest.org/keys/vivaldi/linux_signing_key.pub | sudo apt-key add -
-            sudo add-apt-repository 'deb https://repo.vivaldi.com/archive/deb/ stable main' 
+            wget -qO- https://www.webpagetest.org/keys/vivaldi/linux_signing_key.pub | sudo gpg --dearmor -o /etc/apt/keyrings/vivaldi.gpg
+            sudo add-apt-repository 'deb [signed-by=/etc/apt/keyrings/vivaldi.gpg] https://repo.vivaldi.com/archive/deb/ stable main' 
             until sudo apt -y update
             do
                 sleep 1
@@ -566,7 +570,8 @@ if [ "${WPT_UPDATE_BROWSERS,,}" == 'y' ]; then
     if [ "${LINUX_DISTRO}" != 'Raspbian' ]; then
         echo 'echo "Updating browser certificates"' >> ~/agent.sh
         if [ "${WPT_CHROME,,}" == 'y' ]; then
-            echo 'wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | sudo apt-key add -' >> ~/agent.sh
+            echo 'wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | sudo gpg --dearmor -o /etc/apt/keyrings/google-chrome.gpg' >> ~/agent.sh
+            echo 'sudo sh -c "echo \\"deb [signed-by=/etc/apt/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main\\" >> /etc/apt/sources.list.d/google.list"' >> ~/agent.sh
         fi
 
         if [ "${WPT_FIREFOX,,}" == 'y' ]; then
@@ -575,20 +580,20 @@ if [ "${WPT_UPDATE_BROWSERS,,}" == 'y' ]; then
         fi
 
         if [ "${WPT_BRAVE,,}" == 'y' ]; then
-            echo 'curl -s https://www.webpagetest.org/keys/brave/release.asc | sudo apt-key --keyring /etc/apt/trusted.gpg.d/brave-browser-release.gpg add -' >> ~/agent.sh
+            echo 'curl -s https://www.webpagetest.org/keys/brave/release.asc | sudo gpg --dearmor -o /etc/apt/keyrings/brave-browser-release.gpg' >> ~/agent.sh
         fi
 
         if [ "${WPT_EDGE,,}" == 'y' ]; then
-            echo 'curl -s https://packages.microsoft.com/keys/microsoft.asc | sudo apt-key --keyring /etc/apt/trusted.gpg.d/microsoft.gpg add -' >> ~/agent.sh
+            echo 'curl -s https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor -o /etc/apt/keyrings/microsoft-edge.gpg' >> ~/agent.sh
         fi
 
         if [ "${WPT_OPERA,,}" == 'y' ]; then
-            echo 'wget -qO- https://www.webpagetest.org/keys/opera/archive.key | sudo apt-key add -' >> ~/agent.sh
+            echo 'wget -qO- https://www.webpagetest.org/keys/opera/archive.key | sudo gpg --dearmor -o /etc/apt/keyrings/opera.gpg' >> ~/agent.sh
         fi
     fi
 
     if [ "${WPT_VIVALDI,,}" == 'y' ]; then
-        echo 'wget -qO- https://www.webpagetest.org/keys/vivaldi/linux_signing_key.pub | sudo apt-key add -' >> ~/agent.sh
+        echo 'wget -qO- https://www.webpagetest.org/keys/vivaldi/linux_signing_key.pub | sudo gpg --dearmor -o /etc/apt/keyrings/vivaldi.gpg' >> ~/agent.sh
     fi
 fi
 
